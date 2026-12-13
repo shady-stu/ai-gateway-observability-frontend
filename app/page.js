@@ -13,6 +13,17 @@ function fmtCost(v) {
   }).format(v);
 }
 
+function fmtShortTime(ts) {
+  return new Date(ts).toLocaleString("en-GB", {
+    hour12: false,
+    timeZone: "UTC",
+    month: "short",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 function Logo() {
   return (
     <svg
@@ -61,7 +72,7 @@ const STAGES = [
   },
   {
     title: "Spark Streaming",
-    text: "Structured Streaming validates and sanitizes each event, hashes emails, estimates cost, then computes exact windows plus HLL++ and Count-Min Sketch analytics.",
+    text: "Structured Streaming validates and sanitizes each event, hashes emails, estimates cost, then computes per-minute windows and Count-Min Sketch endpoint estimates.",
   },
   {
     title: "MongoDB Atlas",
@@ -80,7 +91,7 @@ const PROOFS = [
   },
   {
     title: "Per-model cost",
-    desc: "Aggregated tokens and estimated USD cost per model, with HLL++ unique-client estimates beside the exact counts.",
+    desc: "Aggregated requests, tokens, and estimated USD cost per model — sortable by any of the three on the dashboard.",
   },
   {
     title: "Raw request logs",
@@ -100,7 +111,7 @@ export default async function LandingPage() {
     <>
       <header className="site-header">
         <div className="container">
-          <Link href="/" className="brand">
+          <Link href="/" className="brand" aria-current="page">
             <Logo />
             AI Gateway Observability
           </Link>
@@ -114,7 +125,7 @@ export default async function LandingPage() {
         </div>
       </header>
 
-      <main className="container">
+      <main className="container" id="main-content" tabIndex={-1}>
         <section className="hero">
           <h1>Every AI request, counted as it happens.</h1>
           <p className="lede">
@@ -132,28 +143,30 @@ export default async function LandingPage() {
             </a>
           </div>
 
-          <dl className="stat-strip" aria-label="Live pipeline totals">
+          <dl className="stat-strip" aria-label="Pipeline totals, all time">
             <div>
-              <dt>Requests processed</dt>
-              <dd>{stats ? nf.format(stats.requests) : "—"}</dd>
+              <dt>Requests · all time</dt>
+              <dd>{stats?.hasData ? nf.format(stats.requests) : "—"}</dd>
             </div>
             <div>
-              <dt>Tokens consumed</dt>
-              <dd>{stats ? nf.format(stats.tokens) : "—"}</dd>
+              <dt>Tokens · all time</dt>
+              <dd>{stats?.hasData ? nf.format(stats.tokens) : "—"}</dd>
             </div>
             <div>
-              <dt>Estimated cost</dt>
-              <dd>{stats ? fmtCost(stats.cost) : "—"}</dd>
+              <dt>Estimated cost · all time</dt>
+              <dd>{stats?.hasData ? fmtCost(stats.cost) : "—"}</dd>
             </div>
             <div>
               <dt>Models tracked</dt>
-              <dd>{stats ? nf.format(stats.models) : "—"}</dd>
+              <dd>{stats?.hasData ? nf.format(stats.models) : "—"}</dd>
             </div>
           </dl>
           <p className="stat-note">
-            {stats
-              ? "Live from MongoDB Atlas (minute_usage_metrics). Refresh the page and the counters move."
-              : "Live counters unavailable right now — they are read from MongoDB Atlas; log in to see the dashboard state."}
+            {stats?.hasData
+              ? `All-time totals from MongoDB Atlas since ${fmtShortTime(stats.since)} UTC${
+                  stats.latestWindow ? ` · latest processed minute ${fmtShortTime(stats.latestWindow.start)} UTC` : ""
+                }. The dashboard shows the last 60 minutes.`
+              : "No pipeline data stored yet — counters appear after the first Spark windows land in MongoDB Atlas."}
           </p>
         </section>
 

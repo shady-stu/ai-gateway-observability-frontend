@@ -7,6 +7,7 @@
       "panel": "#161b22",
       "border": "#30363d",
       "border-soft": "#21262d",
+      "border-input": "#6e7681",
       "text": "#e6edf3",
       "muted": "#8b949e",
       "faint": "#7c8a99",

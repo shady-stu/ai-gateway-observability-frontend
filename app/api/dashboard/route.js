@@ -10,8 +10,10 @@ export async function GET() {
     const data = await getDashboardData();
     return Response.json(data);
   } catch {
+    // Generic client-facing message: server details (env names, URIs) stay
+    // in server logs, never in the browser payload.
     return Response.json(
-      { error: "Could not load dashboard data. Check MONGODB_URI in .env.local." },
+      { error: "Dashboard data is temporarily unavailable. Please retry." },
       { status: 500 }
     );
   }
