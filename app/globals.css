@@ -7,6 +7,9 @@
   --panel-inset: #0d1117;
   --border: #30363d;
   --border-soft: #21262d;
+  /* Interactive boundaries need ≥3:1 against adjacent surfaces (WCAG 1.4.11);
+     decorative hairlines above do not. 3.77:1 on --panel, 4.12:1 on --bg. */
+  --border-input: #6e7681;
   --text: #e6edf3;
   --muted: #8b949e;
   --faint: #7c8a99;
@@ -76,6 +79,33 @@ a:hover {
   outline-offset: 2px;
   border-radius: 4px;
 }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  top: -48px;
+  left: 16px;
+  z-index: 50;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-strong);
+  color: #ffffff;
+  font-weight: 600;
+}
+.skip-link:focus-visible { top: 12px; }
+main[tabindex="-1"]:focus { outline: none; }
+.alert-error:focus { outline: 2px solid var(--danger); outline-offset: 2px; }
 
 .mono,
 .num {
@@ -400,7 +430,7 @@ a:hover {
   width: 100%;
   padding: 10px 12px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-input);
   background: var(--panel-inset);
   color: var(--text);
   font: inherit;
@@ -439,7 +469,10 @@ a:hover {
 /* ---------- Dashboard ---------- */
 
 .dash-main {
-  padding: 30px 0 64px;
+  /* Keep the container's horizontal gutters at every width instead of
+     letting the dashboard touch the viewport edge below 1120px. */
+  padding-block: 30px 64px;
+  padding-inline: 24px;
 }
 .dash-head {
   display: flex;
@@ -569,6 +602,12 @@ a:hover {
 .table-wrap {
   overflow-x: auto;
 }
+.table-wrap:focus-visible { outline-offset: -2px; }
+.table-hint { display: none; margin-bottom: 8px; color: var(--faint); font-size: 13px; }
+@media (max-width: 900px) {
+  .table-hint { display: block; }
+}
+.table-sub { color: var(--faint); font-size: 12px; }
 table.data {
   width: 100%;
   border-collapse: collapse;
@@ -598,7 +637,14 @@ table.data th.num {
   text-align: right;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
+/* Tables keep a readable minimum width and scroll inside their region on
+   narrow screens instead of compressing or clipping numeric columns. */
+table.data.table--logs { min-width: 640px; }
+table.data.table--models { min-width: 560px; }
+table.data.table--matrix { min-width: 720px; }
+table.data.table--endpoints { min-width: 480px; }
 table.data td.time {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;
@@ -649,6 +695,18 @@ table.data td.time {
   font-size: 14px;
 }
 
+.stale-banner {
+  margin-top: 20px;
+  border: 1px solid var(--warning);
+  background: rgba(210, 153, 34, 0.08);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+}
+.stale-banner p {
+  color: #f2cd7e;
+  font-size: 14px;
+}
+
 .empty-note {
   color: var(--muted);
   font-size: 14px;
@@ -674,7 +732,9 @@ table.data td.time {
 
 .account-label { color: var(--faint); font-size: 13px; }
 .live-dot[data-state="pending"]::before { background: var(--muted); }
-.live-dot[data-state="error"]::before { background: var(--warning); }
+.live-dot[data-state="stale"]::before { background: var(--warning); }
+.live-dot[data-state="error"]::before { background: var(--danger); }
+.stat-sub--warn { color: var(--warning); font-weight: 600; }
 .dash-jumps {
   display: flex;
   flex-wrap: wrap;
@@ -702,9 +762,16 @@ table.data td.time {
   .main-nav { flex-wrap: wrap; margin-left: 0; }
   .account-label { overflow-wrap: anywhere; }
   .dash-actions { flex-wrap: wrap; }
+  .dash-main { padding-inline: 16px; }
   .dash-main .stat-grid { gap: 8px; }
   .dash-main .stat-card { padding: 13px 12px; }
   .dash-main .stat-value { font-size: 23px; }
+}
+
+@media (pointer: coarse) {
+  .btn { min-height: 44px; }
+  .main-nav a { min-height: 44px; align-items: center; }
+  .dash-jumps a { min-height: 44px; }
 }
 
 /* ---------- Responsive ---------- */

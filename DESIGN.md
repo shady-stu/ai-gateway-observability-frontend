@@ -12,8 +12,9 @@ mirrored in `.impeccable/design.json`.
 |---|---|---|
 | `--bg` | `#0d1117` | Page ground |
 | `--panel` | `#161b22` | Cards, panels, header |
-| `--border` | `#30363d` | Emphasized borders, inputs |
+| `--border` | `#30363d` | Emphasized borders (decorative) |
 | `--border-soft` | `#21262d` | Panel and row rules |
+| `--border-input` | `#6e7681` | Interactive boundaries (≥3:1 on panel/bg) |
 | `--text` | `#e6edf3` | Primary text |
 | `--muted` | `#8b949e` | Secondary text (≥4.5:1 on `--bg`) |
 | `--faint` | `#7c8a99` | Captions, axis labels |
@@ -44,13 +45,28 @@ mirrored in `.impeccable/design.json`.
   (panel ground + border). Visible `:focus-visible` ring everywhere.
 - **Stat strip / stat cards** — ruled readout rows and flat panels;
   values in tabular numerals, labels uppercase muted.
-- **Chart** — flex bar series (one accent), peak callout in the panel
-  subtitle, `role="img"` summary for assistive tech, one orchestrated
-  grow-in animation disabled under `prefers-reduced-motion`.
+- **Freshness status** — pipeline state (Live / Stale / No data) is
+  derived from the newest stored window/event age, never from fetch
+  success. Stale threshold: newest signal older than 3 minutes (Spark
+  cadence is 1 minute). Fetch errors show red ("Data unavailable" /
+  "Showing last available data"); routine polling does not announce.
+  Auto-refresh (30s) can be paused; the tab pauses polling while hidden.
+- **Chart** — flex bar series (one accent) of focusable minute buttons
+  with a persistent readout, arrow-key navigation, a zero tick distinct
+  from hatched missing slots, and a "View as table" alternative. Peak
+  and coverage ("N of 60 minutes since …") are stated in the subtitle.
+  Bars grow in once; the animation is removed under
+  `prefers-reduced-motion`.
 - **Tables** — hairline row rules, right-aligned numeric columns,
-  status chips as full-border pills (never one-sided accents).
+  status chips as full-border pills (never one-sided accents). Wide
+  tables keep a minimum width and scroll inside a labelled, focusable
+  region on narrow screens. Model sort toggles ascending/descending.
+- **Top endpoints** — Count-Min Sketch estimates, badged "Estimated ·
+  Count-Min Sketch", shown per tenant/model latest window and never
+  combined across tenants, models, or windows. The tenant/model
+  selectors scope this panel only.
 - **States** — loading skeletons, error banner with retry, honest
-  empty states ("No requests in the last hour yet…").
+  empty states ("No data in this range.").
 
 ## Motion
 

@@ -28,8 +28,9 @@ export default function LoginPage() {
         </div>
       </header>
 
-      <main className="login-wrap">
-        <Link href="/" replace className="login-backdrop" tabIndex={-1} aria-hidden="true" />
+      <main className="login-wrap" id="main-content" tabIndex={-1}>
+        {/* Decorative only: clicking the backdrop must never discard typed input. */}
+        <div className="login-backdrop" aria-hidden="true" />
         <div className="login-card">
           <div className="login-card-heading">
             <h1>Sign in</h1>
@@ -40,10 +41,10 @@ export default function LoginPage() {
           </p>
           <LoginForm />
           <p className="login-hint">
-            Demo account: <code>{demoEmail}</code>
+            Demo account: <code>{demoEmail}</code>. Use the password provided
+            by the presenter to open the live dashboard.
             <br />
-            Password is the local <code>DEMO_PASSWORD</code> value in{" "}
-            <code>.env.local</code> — demo only, never reuse in production.
+            Demo only — never reuse this password anywhere else.
           </p>
         </div>
       </main>
