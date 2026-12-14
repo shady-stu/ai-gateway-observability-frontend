@@ -61,10 +61,17 @@ mirrored in `.impeccable/design.json`.
   status chips as full-border pills (never one-sided accents). Wide
   tables keep a minimum width and scroll inside a labelled, focusable
   region on narrow screens. Model sort toggles ascending/descending.
-- **Top endpoints** — Count-Min Sketch estimates, badged "Estimated ·
-  Count-Min Sketch", shown per tenant/model latest window and never
-  combined across tenants, models, or windows. The tenant/model
-  selectors scope this panel only.
+- **Models / Tenants** — Models aggregates the last 24 hours per model
+  (requests, tokens, estimated cost, errors, error rate, request-weighted
+  average and maximum latency); Tenants aggregates the last 60 minutes
+  per tenant in the same columns so it reconciles with the stat cards.
+  Both tables sort ascending/descending by their numeric headings.
+- **Top endpoints / unique clients** — Count-Min Sketch estimates, badged
+  "Estimated · Count-Min Sketch", shown per tenant/model latest window
+  and never combined across tenants, models, or windows. The routing
+  matrix carries an HLL++ estimated-unique-clients column from the same
+  per-row window — a per-window estimate only, never summed. The
+  tenant/model selectors scope this panel only.
 - **States** — loading skeletons, error banner with retry, honest
   empty states ("No data in this range.").
 

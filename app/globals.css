@@ -642,8 +642,9 @@ table.data th.num {
 /* Tables keep a readable minimum width and scroll inside their region on
    narrow screens instead of compressing or clipping numeric columns. */
 table.data.table--logs { min-width: 640px; }
-table.data.table--models { min-width: 560px; }
-table.data.table--matrix { min-width: 720px; }
+table.data.table--models { min-width: 1020px; }
+table.data.table--tenants { min-width: 980px; }
+table.data.table--matrix { min-width: 880px; }
 table.data.table--endpoints { min-width: 480px; }
 table.data td.time {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

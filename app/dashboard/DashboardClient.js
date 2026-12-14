@@ -7,7 +7,14 @@ import "./dashboard.css";
 
 const nf = new Intl.NumberFormat("en-US");
 const metrics = { requests: "Requests", errors: "Errors", cost: "Est. cost" };
-const SORT_KEYS = { requests: "Requests", tokens: "Tokens", cost: "Est. cost" };
+const SORT_KEYS = {
+  requests: "Requests",
+  tokens: "Tokens",
+  cost: "Est. cost",
+  errors: "Errors",
+  errorRate: "Error rate",
+  avgLatency: "Avg latency (ms)",
+};
 // Spark emits one window per minute. A newest signal older than this is
 // presented as stale instead of implying the pipeline is current.
 const STALE_AFTER_MS = 3 * 60_000;
@@ -26,6 +33,8 @@ function fmtCost(v, digits = 2) {
 }
 
 const fmtMetric = (metric, value) => metric === "cost" ? fmtCost(value, 2) : fmtNumber(value);
+const fmtRate = (value) => value == null ? "—" : `${(value * 100).toFixed(1)}%`;
+const fmtMs = (value) => value == null ? "—" : nf.format(Math.round(value));
 const fmtAxis = (metric, value) => metric === "cost" ? fmtCost(value, 0) : fmtNumber(value);
 
 function fmtTime(ts) {
@@ -98,6 +107,8 @@ export default function DashboardClient({ email }) {
   const [metric, setMetric] = useState("requests");
   const [modelSortKey, setModelSortKey] = useState("requests");
   const [modelSortDir, setModelSortDir] = useState("desc");
+  const [tenantSortKey, setTenantSortKey] = useState("requests");
+  const [tenantSortDir, setTenantSortDir] = useState("desc");
   const [errorsOnly, setErrorsOnly] = useState(false);
   const [expandedLog, setExpandedLog] = useState(null);
   const [endpointSelection, setEndpointSelection] = useState({});
@@ -160,6 +171,8 @@ export default function DashboardClient({ email }) {
     if (metrics[params.get("metric")]) setMetric(params.get("metric"));
     if (SORT_KEYS[params.get("sort")]) setModelSortKey(params.get("sort"));
     if (params.get("dir") === "asc" || params.get("dir") === "desc") setModelSortDir(params.get("dir"));
+    if (SORT_KEYS[params.get("tsort")]) setTenantSortKey(params.get("tsort"));
+    if (params.get("tdir") === "asc" || params.get("tdir") === "desc") setTenantSortDir(params.get("tdir"));
     if (params.get("errors") === "1") setErrorsOnly(true);
     const t = params.get("tenant");
     const m = params.get("model");
@@ -175,12 +188,16 @@ export default function DashboardClient({ email }) {
       params.set("sort", modelSortKey);
       params.set("dir", modelSortDir);
     }
+    if (tenantSortKey !== "requests" || tenantSortDir !== "desc") {
+      params.set("tsort", tenantSortKey);
+      params.set("tdir", tenantSortDir);
+    }
     if (errorsOnly) params.set("errors", "1");
     if (endpointSelection.tenant) params.set("tenant", endpointSelection.tenant);
     if (endpointSelection.model) params.set("model", endpointSelection.model);
     const query = params.toString();
     window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname);
-  }, [metric, modelSortKey, modelSortDir, errorsOnly, endpointSelection]);
+  }, [metric, modelSortKey, modelSortDir, tenantSortKey, tenantSortDir, errorsOnly, endpointSelection]);
 
   function togglePaused() {
     const next = !paused;
@@ -222,6 +239,9 @@ export default function DashboardClient({ email }) {
   const direction = modelSortDir === "desc" ? -1 : 1;
   const models = [...(data?.models ?? [])].sort((a, b) =>
     direction * ((a[modelSortKey] ?? -1) - (b[modelSortKey] ?? -1)) || a.model.localeCompare(b.model));
+  const tenantDirection = tenantSortDir === "desc" ? -1 : 1;
+  const tenantRows = [...(data?.tenants ?? [])].sort((a, b) =>
+    tenantDirection * ((a[tenantSortKey] ?? -1) - (b[tenantSortKey] ?? -1)) || a.tenant.localeCompare(b.tenant));
   const logs = (data?.recentLogs ?? []).filter((row) => !errorsOnly || row.statusCode >= 400);
   const endpointWindows = data?.endpointWindows ?? [];
   const tenants = [...new Set(endpointWindows.map((row) => row.tenant))];
@@ -285,6 +305,15 @@ export default function DashboardClient({ email }) {
     } else {
       setModelSortKey(key);
       setModelSortDir("desc");
+    }
+  }
+
+  function pickTenantSort(key) {
+    if (key === tenantSortKey) {
+      setTenantSortDir((dir) => (dir === "desc" ? "asc" : "desc"));
+    } else {
+      setTenantSortKey(key);
+      setTenantSortDir("desc");
     }
   }
 
@@ -453,6 +482,7 @@ export default function DashboardClient({ email }) {
             <nav className="dash-jumps" aria-label="Dashboard sections">
               <a href="#series-title">Traffic</a>
               <a href="#models-title">Model usage</a>
+              <a href="#tenants-title">Tenant usage</a>
               <a href="#endpoints-title">Top endpoints</a>
               <a href="#logs-title">Request logs</a>
             </nav>
@@ -644,6 +674,7 @@ export default function DashboardClient({ email }) {
                             </button>
                           </th>
                         ))}
+                        <th scope="col" className="num">Max latency (ms)</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -653,6 +684,61 @@ export default function DashboardClient({ email }) {
                           <td className="num">{nf.format(m.requests)}</td>
                           <td className="num">{nf.format(m.tokens)}</td>
                           <td className="num">{fmtCost(m.cost)}</td>
+                          <td className="num">{nf.format(m.errors)}</td>
+                          <td className="num">{fmtRate(m.errorRate)}</td>
+                          <td className="num">{fmtMs(m.avgLatency)}</td>
+                          <td className="num">{fmtMs(m.maxLatency)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+
+            <section className="panel" aria-labelledby="tenants-title">
+              <h2 id="tenants-title">Tenants</h2>
+              <p className="panel-sub">
+                Totals for the last 60 minutes — they reconcile with the stat cards above.
+                Average latency is request-weighted across minutes. Click a column heading to sort this table.
+              </p>
+              {(data.tenants ?? []).length === 0 ? (
+                <p className="empty-note">No tenant usage in the last 60 minutes yet.</p>
+              ) : (
+                <div className="table-wrap" tabIndex={0} role="region" aria-label="Tenant usage table, scrollable sideways on small screens">
+                  <table className="data table--tenants" aria-labelledby="tenants-title">
+                    <thead>
+                      <tr>
+                        <th scope="col">Tenant</th>
+                        {Object.entries(SORT_KEYS).map(([key, label]) => (
+                          <th
+                            key={key}
+                            scope="col"
+                            className="num"
+                            aria-sort={tenantSortKey === key ? (tenantSortDir === "desc" ? "descending" : "ascending") : undefined}
+                          >
+                            <button type="button" className="dash-sort" onClick={() => pickTenantSort(key)}>
+                              {label}
+                              {tenantSortKey === key && (
+                                <span aria-hidden="true"> {tenantSortDir === "desc" ? "↓" : "↑"}</span>
+                              )}
+                            </button>
+                          </th>
+                        ))}
+                        <th scope="col" className="num">Max latency (ms)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {tenantRows.map((t) => (
+                        <tr key={t.tenant}>
+                          <td>{t.tenant}</td>
+                          <td className="num">{nf.format(t.requests)}</td>
+                          <td className="num">{nf.format(t.tokens)}</td>
+                          <td className="num">{fmtCost(t.cost)}</td>
+                          <td className="num">{nf.format(t.errors)}</td>
+                          <td className="num">{fmtRate(t.errorRate)}</td>
+                          <td className="num">{fmtMs(t.avgLatency)}</td>
+                          <td className="num">{fmtMs(t.maxLatency)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -673,8 +759,9 @@ export default function DashboardClient({ email }) {
               </h2>
               <p className="panel-sub">
                 Latest stored estimate per tenant and model. Each row stands alone — counts are
-                approximate and are never combined between rows. The selectors below apply to
-                this panel only.
+                approximate and are never combined between rows. Unique clients is an HLL++
+                estimate for that row&apos;s window only, never summed across rows or windows.
+                The selectors below apply to this panel only.
               </p>
               {endpointWindows.length === 0 ? (
                 <p className="empty-note">No endpoint estimates stored yet.</p>
@@ -688,6 +775,13 @@ export default function DashboardClient({ email }) {
                           <th scope="col">Model</th>
                           <th scope="col">Top endpoint</th>
                           <th scope="col" className="num">Est. requests</th>
+                          <th
+                            scope="col"
+                            className="num"
+                            title="HyperLogLog++ estimate of distinct clients for this row's window. Per-window only — never summed."
+                          >
+                            Est. unique clients
+                          </th>
                           <th scope="col" className="num">Window ended</th>
                         </tr>
                       </thead>
@@ -698,6 +792,7 @@ export default function DashboardClient({ email }) {
                             <td className="mono">{row.model}</td>
                             <td className="mono">{row.top.endpoint}</td>
                             <td className="num">{fmtNumber(row.top.requests)}</td>
+                            <td className="num">{fmtNumber(row.uniqueClients)}</td>
                             <td className="num">
                               {row.end ? `${fmtAge(row.end, now)}` : "—"}
                               <span className="table-sub">{row.end ? ` · ${fmtClock(row.end)} UTC` : ""}</span>
@@ -731,6 +826,9 @@ export default function DashboardClient({ email }) {
                       </div>
                       <p className="panel-sub">
                         {ranking.model} for {ranking.tenant} · Window ended {fmtTime(ranking.end)} UTC ({fmtAge(ranking.end, now)})
+                        {ranking.uniqueClients != null && (
+                          <> · HLL++ unique clients in this window: {fmtNumber(ranking.uniqueClients)}</>
+                        )}
                       </p>
                       <div className="table-wrap" tabIndex={0} role="region" aria-label="Estimated endpoint ranking for the selected tenant and model, scrollable">
                         <table className="data table--endpoints" aria-labelledby="endpoints-title">
