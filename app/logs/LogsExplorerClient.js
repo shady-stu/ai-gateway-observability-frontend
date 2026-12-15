@@ -105,6 +105,31 @@ const LiveFeed = memo(function LiveFeed() {
   );
 });
 
+// Isolated scroll control for the long historical-results page.
+function BackToTop() {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const update = () => setVisible(window.scrollY > 600);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
+  if (!visible) return null;
+  return (
+    <button
+      type="button"
+      className="btn back-to-top"
+      aria-label="Back to top"
+      onClick={() => {
+        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+      }}
+    >
+      ↑ Top
+    </button>
+  );
+}
+
 export default function LogsExplorerClient({ email }) {
   const router = useRouter();
   const [form, setForm] = useState(INITIAL);
@@ -359,6 +384,7 @@ export default function LogsExplorerClient({ email }) {
             </>
           )}
         </section>
+        <BackToTop />
       </main>
     </>
   );
