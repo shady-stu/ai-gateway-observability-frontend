@@ -121,8 +121,8 @@ function BackToTop() {
       className="btn back-to-top"
       aria-label="Back to top"
       onClick={() => {
-        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        document.getElementById("main-content")?.focus({ preventScroll: true });
+        window.scrollTo({ top: 0, behavior: "instant" });
       }}
     >
       ↑ Top

@@ -846,8 +846,8 @@ function BackToTop() {
       className="btn back-to-top"
       aria-label="Back to top"
       onClick={() => {
-        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        document.getElementById("main-content")?.focus({ preventScroll: true });
+        window.scrollTo({ top: 0, behavior: "instant" });
       }}
     >
       ↑ Top
@@ -1325,7 +1325,17 @@ export default function DashboardClient({ email }) {
 
         {loaded && (
           <>
-            <nav className="dash-jumps" aria-label="Dashboard sections" ref={jumpsRef}>
+            <nav className="dash-jumps" aria-label="Dashboard sections" ref={jumpsRef} onClick={(event) => {
+              if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              const hash = event.target.closest('a[href^="#"]')?.hash;
+              const heading = hash && document.getElementById(hash.slice(1));
+              if (!heading) return;
+              event.preventDefault();
+              if (window.location.hash !== hash) window.history.pushState(null, "", hash);
+              heading.setAttribute("tabindex", "-1");
+              heading.focus({ preventScroll: true });
+              heading.scrollIntoView({ behavior: "instant", block: "start" });
+            }}>
               <a href="#series-title">Traffic</a>
               <a href="#models-title">Model usage</a>
               <a href="#tenants-title">Tenant usage</a>
